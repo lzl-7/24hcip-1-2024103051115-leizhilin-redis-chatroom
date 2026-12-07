@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Redis 聊天室 · 登录</h1>
+  <p class="muted">输入昵称即可进入，1-32 位字符。同一昵称只能一人在线。</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/login">
+    <input name="nickname" maxlength="32" placeholder="你的昵称" required autofocus>
+    <button type="submit">进入聊天室</button>
+  </form>
+  <p class="muted" style="margin-top:20px">
+    30 分钟无操作将自动退出 · 历史消息最多保留最近 200 条在内存
+  </p>
+</div>
+{% endblock %}

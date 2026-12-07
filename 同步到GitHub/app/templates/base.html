@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}聊天室{% endblock %} · 项目一</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--text:#1f2329;--muted:#8a9099;--brand:#2f6bff;--line:#e4e7ec;--danger:#d92d20}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:14px}
+  a{color:var(--brand);text-decoration:none}
+  .wrap{max-width:880px;margin:0 auto;padding:24px 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+  h1{font-size:22px;margin:0 0 16px}
+  h2{font-size:16px;margin:0 0 12px}
+  input,button{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--line)}
+  input{width:100%;max-width:320px}
+  button{background:var(--brand);color:#fff;border-color:var(--brand);cursor:pointer}
+  button:hover{opacity:.9}
+  .error{color:var(--danger);margin:10px 0}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+{% block content %}{% endblock %}
+</div>
+{% block script %}{% endblock %}
+</body>
+</html>
