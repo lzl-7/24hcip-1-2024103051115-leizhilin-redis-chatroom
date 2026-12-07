@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}历史消息{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h1 style="margin:0">历史消息（MySQL 权威库）</h1>
+    <a href="/chat">返回聊天室</a>
+  </div>
+  <p class="muted">每页 20 条，按时间倒序。历史只走 MySQL，不走 Redis 缓存。</p>
+  {% if not messages %}<p class="muted">暂无历史消息</p>{% endif %}
+  {% for m in messages %}
+  <div style="padding:8px 0;border-bottom:1px solid var(--line)">
+    <span class="muted">#{{ m.id }} {{ m.send_time }}</span>
+    <strong>{{ m.nickname }}</strong>：{{ m.content }}
+  </div>
+  {% endfor %}
+  <div style="margin-top:16px">
+    {% if has_older %}
+      <a href="/history?before={{ before_id }}">← 更早的 20 条</a>
+    {% else %}
+      <span class="muted">已到最早一页，没有更多消息了</span>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
