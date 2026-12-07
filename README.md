@@ -4,11 +4,11 @@
 > 数据存储组合：**MySQL 8.0（权威持久层）+ Redis 5.0（实时缓存与状态层）**
 > 架构：分层单体 + 旁路缓存（Cache-Aside）+ 热冷分层存储
 
-## 一、环境清单（已配置完成）
+## 一、环境清单（开发机已配置完成；换机器见第六节）
 
 | 组件 | 版本 | 状态 | 位置 / 说明 |
 |---|---|---|---|
-| Python | 3.13.14 | ✅ | `C:\Users\潇潇\.workbuddy\binaries\python\versions\3.13.12` |
+| Python | 3.13.12 | ✅ | `C:\Users\潇潇\.workbuddy\binaries\python\versions\3.13.12` |
 | MySQL Server | 8.0.44 | ✅ | 系统已装，随 Windows 服务运行，端口 3306 |
 | Redis | 5.0.14.1 | ✅ | `C:\Users\潇潇\.workbuddy\binaries\redis`，端口 6379 |
 | Trae CN | 3.4.28 | ✅ | 系统已装（AI IDE） |
@@ -32,31 +32,46 @@ MySQL 是系统服务，开机自启，无需操作。**Redis 需要手动启动
 
 ## 三、数据库连接参数
 
-```python
-# MySQL
-host=127.0.0.1  port=3306  user=chatapp  password=chatapp_pwd  database=chatroom_project1
+连接参数统一放在 `.env`（已被 `.gitignore` 忽略，**不会提交到仓库**）。
+首次使用：`copy .env.example .env`，然后按本机实际值填写口令。
 
-# Redis
-host=127.0.0.1  port=6379  db=0
+```python
+# .env 中的键（.env.example 为占位模板，不含真实口令）
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=chatapp
+MYSQL_PASSWORD=<你的 MySQL 口令>
+MYSQL_DB=chatroom_project1
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_DB=0
 ```
 
-- root 账号密码为 `123456`（本机已有）；项目统一使用权限受限的 `chatapp` 账号。
+- 项目统一使用权限受限的 `chatapp` 账号，不使用 root。
+- 本仓库仅含 `.env.example` 占位文件，不含任何真实口令或密钥。
 - 建表脚本：`sql\schema.sql`（账号表 / 消息表 / 审计表，含唯一约束与索引）。
 
 ## 四、目录结构
 
 ```
 project1-chatroom/
-├── app/                  # Flask 应用（视图层 / 服务层）
-├── sql/schema.sql        # MySQL 建库建表脚本
-├── docs/                 # 架构图、数据流向、表与 key 清单
+├── app/                      # Flask 应用（视图层 / 实时服务层 / 持久层）
+│   ├── views.py
+│   ├── realtime.py
+│   ├── persistent.py
+│   └── templates/            # login / chat / history 页面
+├── sql/schema.sql            # MySQL 建库建表脚本
+├── docs/                     # ARCHITECTURE / DEFENSE / SCREENSHOTS
 ├── scripts/
-│   ├── start_redis.bat   # 一键启动 Redis
-│   ├── check_env.bat     # 一键环境自检
-│   └── check_env.py
-├── tests/                # 并发与恢复测试脚本
-├── config.py             # 连接参数与 Redis key 定义
+│   ├── start_redis.bat       # 一键启动 Redis
+│   ├── check_env.bat         # 一键环境自检（5/5）
+│   ├── check_env.py
+│   ├── rebuild.py            # Redis 清空后的重建与对账
+│   └── stress_test.py        # 并发与性能测试（N1–N3、F7）
+├── config.py                 # 从 .env 读取连接参数 + Redis key 定义
+├── run.py                    # 应用入口（127.0.0.1:5000）
 ├── requirements.txt
+├── .env.example              # 连接参数占位模板（不含真实口令）
 └── .gitignore
 ```
 
@@ -72,3 +87,24 @@ project1-chatroom/
 | 刷屏限制标记 | String | 120 秒 | 不需要 |
 
 Redis 配置已开启 RDB + AOF 双持久化，`maxmemory 256mb`、`allkeys-lru` 淘汰策略，契合指导书对内存上限与淘汰策略的要求。
+
+## 六、从零部署（拿到源码压缩包 / 换一台机器时）
+
+压缩包不含 `.venv`、`.env` 与任何真实口令，按以下步骤即可运行：
+
+1. **建虚拟环境、装依赖**
+   ```
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+2. **建库建表**：用有权限的 MySQL 账号执行 `sql\schema.sql`（创建 `chatroom_project1` 库与三张表）。脚本不含建账号语句，需另建专用账号并授权：
+   ```sql
+   CREATE USER 'chatapp'@'127.0.0.1' IDENTIFIED BY '<自行设定口令>';
+   GRANT ALL ON chatroom_project1.* TO 'chatapp'@'127.0.0.1';
+   ```
+3. **配置连接参数**：`copy .env.example .env`，按上一步设定的账号口令填写 `MYSQL_PASSWORD` 等键。
+4. **启动 Redis 5.x**（端口 6379）：本机可双击 `scripts\start_redis.bat`，换机器用任意 Redis 5.x 服务即可。
+5. **环境自检**：`.venv\Scripts\python.exe scripts\check_env.py` → 应输出 `5/5 通过`。
+6. **启动应用**：`.venv\Scripts\python.exe run.py` → 浏览器打开 `http://127.0.0.1:5000`。
+7. **Redis 数据被清空后**：`.venv\Scripts\python.exe scripts\rebuild.py` 从 MySQL 重建昵称集合与热窗口，并输出对账差异（应为 0）。
+8. **可选压测**：`.venv\Scripts\python.exe scripts\stress_test.py` 复现 N1–N3 与 F7 实测项。
